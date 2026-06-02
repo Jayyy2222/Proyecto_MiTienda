@@ -1,0 +1,76 @@
+<div class="carrito-page">
+
+  @if (pedidoConfirmado) {
+    <div class="confirmado">
+      <div class="confirmado-icono">🎉</div>
+      <h2>¡Pedido confirmado!</h2>
+      <p>Gracias por tu compra. Pronto recibirás más información.</p>
+      <a routerLink="/productos" class="btn-seguir">Seguir comprando</a>
+    </div>
+  } @else {
+
+    <div class="carrito-header">
+      <h1>🛒 Mi Carrito</h1>
+    </div>
+
+    @if (carritoService.totalItems() === 0) {
+      <div class="carrito-vacio">
+        <p>😕 Tu carrito está vacío</p>
+        <a routerLink="/productos" class="btn-seguir">Ver productos</a>
+      </div>
+    } @else {
+
+      <div class="carrito-contenido">
+
+        <!-- Lista de items -->
+        <div class="carrito-items">
+          @for (item of carritoService.obtenerItems()(); track item.producto.id) {
+            <div class="item">
+              <img [src]="getImagenUrl(item.producto.imagen)" [alt]="item.producto.nombre" />
+              <div class="item-info">
+                <h3>{{ item.producto.nombre }}</h3>
+                <p class="item-categoria">{{ item.producto.categoria }}</p>
+                <p class="item-precio">\${{ item.producto.precio | number:'1.2-2' }}</p>
+              </div>
+              <div class="item-controles">
+                <button (click)="carritoService.quitar(item.producto.id!)">−</button>
+                <span>{{ item.cantidad }}</span>
+                <button (click)="carritoService.agregar(item.producto)">+</button>
+              </div>
+              <div class="item-subtotal">
+                \${{ (item.producto.precio * item.cantidad) | number:'1.2-2' }}
+              </div>
+              <button class="item-eliminar" (click)="carritoService.eliminar(item.producto.id!)">
+                🗑️
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Resumen -->
+        <div class="carrito-resumen">
+          <h3>Resumen del pedido</h3>
+          <div class="resumen-fila">
+            <span>Productos ({{ carritoService.totalItems() }})</span>
+            <span>\${{ carritoService.totalPrecio() | number:'1.2-2' }}</span>
+          </div>
+          <div class="resumen-fila">
+            <span>Envío</span>
+            <span class="gratis">Gratis</span>
+          </div>
+          <div class="resumen-total">
+            <span>Total</span>
+            <span>\${{ carritoService.totalPrecio() | number:'1.2-2' }}</span>
+          </div>
+          <button class="btn-confirmar" (click)="confirmarPedido()">
+            ✅ Confirmar Pedido
+          </button>
+          <a routerLink="/productos" class="btn-seguir-link">
+            ← Seguir comprando
+          </a>
+        </div>
+
+      </div>
+    }
+  }
+</div>

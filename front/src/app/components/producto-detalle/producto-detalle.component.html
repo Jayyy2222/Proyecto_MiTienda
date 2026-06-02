@@ -1,0 +1,125 @@
+@if (producto) {
+  <div class="overlay" (click)="cerrarModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <button class="btn-cerrar" (click)="cerrarModal()">✕</button>
+
+      <!-- Imagen + Detalles -->
+      <div class="modal-contenido">
+        <div class="modal-imagen">
+          <img [src]="getImagenUrl(producto.imagen)" [alt]="producto.nombre" />
+          @if (producto.stock === 0) {
+            <span class="badge-agotado">Agotado</span>
+          }
+        </div>
+
+        <div class="modal-detalles">
+          <span class="categoria">{{ producto.categoria }}</span>
+          <h2>{{ producto.nombre }}</h2>
+
+          <div class="vendedor-detalle">
+            <img class="vendedor-foto" [src]="producto.vendedor_foto || 'https://placehold.co/60x60?text=User'" alt="Vendedor" />
+            <div class="vendedor-info">
+              <div class="vendedor-nombre">{{ producto.vendedor_tienda || producto.vendedor_nombre }}</div>
+              <div class="vendedor-ciudad">{{ producto.vendedor_ciudad }}</div>
+            </div>
+            <button class="btn-favorito-detalle" (click)="$event.stopPropagation(); toggleFavorito($event, producto.id)">
+              <span [class]="esFavorito(producto.id) ? 'corazon lleno' : 'corazon vacio'">❤</span>
+            </button>
+          </div>
+
+          <!-- Calificación promedio -->
+          <div class="calificacion-promedio">
+            @for (star of estrellas(promedioCalificacion()); track $index) {
+              <span [class]="star ? 'estrella llena' : 'estrella vacia'">★</span>
+            }
+            <span class="num-calificacion">
+              {{ promedioCalificacion() | number:'1.1-1' }}
+              ({{ comentarios().length }} reseñas)
+            </span>
+          </div>
+
+          <p class="descripcion">{{ producto.descripcion }}</p>
+
+          <div class="precio-stock">
+            <span class="precio">${{ producto.precio | number:'1.2-2' }}</span>
+            <span class="stock">Stock: {{ producto.stock }}</span>
+          </div>
+
+          <button
+            class="btn-agregar"
+            [disabled]="producto.stock === 0"
+            (click)="agregar.emit(producto)">
+            🛒 Agregar al carrito
+          </button>
+        </div>
+      </div>
+
+      <!-- Comentarios -->
+      <div class="comentarios-seccion">
+        <h3>Comentarios y reseñas</h3>
+
+        <!-- Formulario -->
+        <div class="nuevo-comentario">
+          <h4>Deja tu reseña</h4>
+
+          <div class="form-group">
+            <label>Tu nombre</label>
+            <input type="text" [(ngModel)]="nuevoComentario.usuario" placeholder="Nombre" />
+          </div>
+
+          <div class="form-group">
+            <label>Calificación</label>
+            <div class="estrellas-selector">
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <span
+                  class="estrella-btn"
+                  [class.activa]="i <= nuevoComentario.calificacion"
+                  (click)="setCalificacion(i)">★</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Comentario (opcional)</label>
+            <textarea [(ngModel)]="nuevoComentario.comentario" placeholder="Escribe tu opinión..."></textarea>
+          </div>
+
+          <button
+            class="btn-enviar"
+            [disabled]="!nuevoComentario.usuario || enviando()"
+            (click)="enviarComentario()">
+            {{ enviando() ? 'Enviando...' : 'Publicar reseña' }}
+          </button>
+        </div>
+
+        <!-- Lista -->
+        @if (cargandoComentarios()) {
+          <p class="estado-comentarios">Cargando comentarios...</p>
+        }
+
+        @if (!cargandoComentarios() && comentarios().length === 0) {
+          <p class="estado-comentarios">Aún no hay reseñas. ¡Sé el primero!</p>
+        }
+
+        @for (c of comentarios(); track c.id) {
+          <div class="comentario">
+            <div class="comentario-header">
+              <strong>{{ c.usuario }}</strong>
+              <div class="estrellas-comentario">
+                @for (star of estrellas(c.calificacion); track $index) {
+                  <span [class]="star ? 'estrella llena' : 'estrella vacia'">★</span>
+                }
+              </div>
+              <span class="fecha">{{ c.creado_at | date:'dd/MM/yyyy' }}</span>
+            </div>
+            @if (c.comentario) {
+              <p>{{ c.comentario }}</p>
+            }
+          </div>
+        }
+      </div>
+
+    </div>
+  </div>
+}

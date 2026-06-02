@@ -1,0 +1,87 @@
+<div class="productos-page">
+
+  <div class="gif-bienvenida">
+    <img src="/inicio.gif" alt="bienvenida" />
+  </div>
+
+  <div class="encabezado">
+    <h1>🏪 Nuestros Productos</h1>
+    <p>Encuentra todo lo que necesitas</p>
+  </div>
+
+  <!-- Estado: cargando -->
+  @if (cargando()) {
+    <div class="estado-mensaje">
+      <div class="spinner"></div>
+      <p>Cargando productos...</p>
+    </div>
+  }
+
+  <!-- Estado: error -->
+  @if (error()) {
+    <div class="estado-error">
+      <p>⚠️ {{ error() }}</p>
+      <button (click)="cargarProductos()">Reintentar</button>
+    </div>
+  }
+
+  <!-- Estado: sin productos -->
+  @if (!cargando() && !error() && productos().length === 0) {
+    <div class="estado-mensaje">
+      <p>😕 No hay productos aún.</p>
+      <a href="/admin">Agregar el primero</a>
+    </div>
+  }
+
+  <!-- Grid de productos -->
+  @if (productos().length > 0) {
+    <div class="productos-grid">
+      @for (producto of productos(); track producto.id) {
+        <div class="tarjeta" (click)="abrirDetalle(producto)">
+          <div class="tarjeta-imagen">
+            <img [src]="getImagenUrl(producto.imagen)" [alt]="producto.nombre" />
+            @if (producto.stock === 0) {
+              <span class="badge-agotado">Agotado</span>
+            }
+          </div>
+          <div class="tarjeta-info">
+              <div class="vendedor-line">
+                <img class="vendedor-foto" [src]="producto.vendedor_foto || 'https://placehold.co/40x40?text=User'" alt="Vendedor" />
+                <div class="vendedor-nombre">{{ producto.vendedor_tienda || producto.vendedor_nombre }}</div>
+              </div>
+            <span class="categoria">{{ producto.categoria }}</span>
+            <h3>{{ producto.nombre }}</h3>
+            <p>{{ producto.descripcion }}</p>
+            <div class="tarjeta-footer">
+              <span class="precio">${{ producto.precio | number:'1.2-2' }}</span>
+              <span class="stock">Stock: {{ producto.stock }}</span>
+            </div>
+            <div class="tarjeta-acciones">
+              <button
+                class="btn-agregar"
+                [disabled]="producto.stock === 0"
+                (click)="$event.stopPropagation(); agregarAlCarrito(producto)">
+                {{ agregado() === producto.id ? '✅ Agregado' : '🛒 Agregar' }}
+              </button>
+              <button
+                class="btn-favorito"
+                (click)="$event.stopPropagation(); toggleFavorito($event, producto.id)">
+                <span [class]="esFavorito(producto.id) ? 'corazon lleno' : 'corazon vacio'">❤</span>
+              </button>
+              <button class="btn-eliminar" (click)="$event.stopPropagation(); eliminarProducto(producto.id!)">
+                🗑️
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>
+
+<app-producto-detalle
+  [producto]="productoSeleccionado()"
+  (cerrar)="cerrarDetalle()"
+  (agregar)="agregarDesdeDetalle($event)">
+</app-producto-detalle>

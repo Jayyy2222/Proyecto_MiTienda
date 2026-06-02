@@ -1,0 +1,148 @@
+<div class="perfil-page">
+
+  @if (cargando()) {
+    <div class="cargando">Cargando perfil...</div>
+  } @else if (perfil) {
+
+    <!-- Notificaciones -->
+    @if (exito()) {
+      <div class="alerta alerta-exito">✅ {{ exito() }}</div>
+    }
+    @if (error()) {
+      <div class="alerta alerta-error">❌ {{ error() }}</div>
+    }
+
+    <!-- Tarjeta de perfil -->
+    <div class="perfil-card">
+      <div class="perfil-avatar-zona">
+        @if (fotoPrevia) {
+          <img [src]="fotoPrevia" class="avatar" alt="foto perfil" />
+        } @else if (perfil.foto_perfil) {
+          <img [src]="getFotoUrl(perfil.foto_perfil)" class="avatar" alt="foto perfil" />
+        } @else {
+          <div class="avatar avatar-letra">{{ iniciales }}</div>
+        }
+
+        @if (editando()) {
+          <label class="btn-cambiar-foto" for="inputFoto">
+            📷 Cambiar foto
+            <input id="inputFoto" type="file" accept="image/jpeg,image/png,image/webp"
+                   (change)="onFotoSeleccionada($event)" hidden />
+          </label>
+        }
+      </div>
+
+      <div class="perfil-info">
+        @if (!editando()) {
+          <!-- Vista -->
+          <h1 class="perfil-nombre">{{ perfil.nombre }}</h1>
+          <p class="perfil-email">{{ perfil.email }}</p>
+          @if (perfil.nombre_tienda) {
+            <p class="perfil-tienda">🏪 {{ perfil.nombre_tienda }}</p>
+          }
+          @if (perfil.ciudad) {
+            <p class="perfil-ubicacion">📍 {{ perfil.ciudad }}</p>
+          }
+          @if (perfil.telefono) {
+            <p class="perfil-telefono">📞 {{ perfil.telefono }}</p>
+          }
+          <span class="badge-rol">{{ perfil.rol }}</span>
+          <button class="btn-editar" (click)="editando.set(true)">✏️ Editar perfil</button>
+        } @else {
+          <!-- Formulario de edición -->
+          <div class="edit-form">
+            <div class="campo-fila">
+              <div class="campo">
+                <label>Nombre</label>
+                <input type="text" [(ngModel)]="form.nombre" name="nombre" placeholder="Tu nombre" />
+              </div>
+              <div class="campo">
+                <label>Teléfono</label>
+                <input type="text" [(ngModel)]="form.telefono" name="telefono" placeholder="Ej: +591 70000000" />
+              </div>
+            </div>
+
+            <div class="campo">
+              <label>Nombre de tu tienda</label>
+              <input type="text" [(ngModel)]="form.nombre_tienda" name="nombre_tienda" placeholder="Nombre de tu tienda o negocio" />
+            </div>
+
+            <div class="campo">
+              <label>Descripción de la tienda</label>
+              <textarea [(ngModel)]="form.descripcion_tienda" name="descripcion_tienda"
+                        placeholder="Cuéntanos sobre tu tienda..." rows="3"></textarea>
+            </div>
+
+            <div class="campo-fila">
+              <div class="campo">
+                <label>Dirección</label>
+                <input type="text" [(ngModel)]="form.direccion" name="direccion" placeholder="Calle, N°..." />
+              </div>
+              <div class="campo">
+                <label>Ciudad</label>
+                <input type="text" [(ngModel)]="form.ciudad" name="ciudad" placeholder="Ej: La Paz" />
+              </div>
+            </div>
+
+            <div class="edit-acciones">
+              <button class="btn-guardar" (click)="guardar()" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando...' : '💾 Guardar cambios' }}
+              </button>
+              <button class="btn-cancelar" (click)="cancelarEdicion()">Cancelar</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Descripción de la tienda (solo en vista) -->
+    @if (!editando() && perfil.descripcion_tienda) {
+      <div class="tienda-descripcion">
+        <h3>Sobre la tienda</h3>
+        <p>{{ perfil.descripcion_tienda }}</p>
+      </div>
+    }
+
+    @if (!editando() && perfil.direccion) {
+      <div class="tienda-descripcion">
+        <h3>📍 Ubicación</h3>
+        <p>{{ perfil.direccion }}@if (perfil.ciudad) {, {{ perfil.ciudad }}}</p>
+      </div>
+    }
+
+    <!-- Productos publicados -->
+    <div class="mis-productos">
+      <h2>Mis productos publicados
+        <span class="badge-count">{{ perfil.productos?.length || 0 }}</span>
+      </h2>
+
+      @if (!perfil.productos?.length) {
+        <div class="sin-productos">
+          <p>Aún no has publicado ningún producto.</p>
+          <a routerLink="/admin" class="btn-agregar">➕ Agregar mi primer producto</a>
+        </div>
+      } @else {
+        <div class="productos-grid">
+          @for (p of perfil.productos; track p.id) {
+            <div class="producto-mini">
+              @if (p.imagen) {
+                <img [src]="getImagenUrl(p.imagen)" [alt]="p.nombre" />
+              } @else {
+                <div class="producto-mini-placeholder">📦</div>
+              }
+              <div class="producto-mini-info">
+                <span class="pm-nombre">{{ p.nombre }}</span>
+                <span class="pm-precio">${{ p.precio }}</span>
+                <span class="pm-stock">Stock: {{ p.stock }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+  } @else {
+    <div class="cargando">No se pudo cargar el perfil.</div>
+  }
+
+</div>

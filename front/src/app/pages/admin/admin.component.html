@@ -1,0 +1,258 @@
+<div class="admin-page">
+
+  <!-- Tabs -->
+  <div class="admin-tabs">
+    <button [class.activo]="tabActiva === 'agregar'" (click)="cambiarTab('agregar')">
+      ➕ Agregar Producto
+    </button>
+    @if (authService.isAdmin()) {
+      <button [class.activo]="tabActiva === 'productos'" (click)="cambiarTab('productos')">
+        📦 Gestionar Productos
+      </button>
+      <button [class.activo]="tabActiva === 'usuarios'" (click)="cambiarTab('usuarios')">
+        👥 Usuarios
+      </button>
+    }
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- TAB: AGREGAR PRODUCTO                               -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  @if (tabActiva === 'agregar') {
+    <div class="tab-content">
+      <div class="seccion-header">
+        <h2>Agregar nuevo producto</h2>
+        <p>Completa el formulario para añadir un producto a la tienda</p>
+      </div>
+
+      @if (exitoAgregar()) {
+        <div class="alerta alerta-exito">{{ exitoAgregar() }}</div>
+      }
+      @if (errorAgregar()) {
+        <div class="alerta alerta-error">{{ errorAgregar() }}</div>
+      }
+
+      <form class="formulario" (ngSubmit)="enviarFormulario()">
+        <div class="campo">
+          <label>Nombre del producto *</label>
+          <input type="text" [(ngModel)]="nuevoProducto.nombre" name="nombre"
+                 placeholder="Ej: Zapatillas Nike Air" maxlength="255" />
+        </div>
+        <div class="campo">
+          <label>Descripción</label>
+          <textarea [(ngModel)]="nuevoProducto.descripcion" name="descripcion"
+                    placeholder="Describe el producto..." rows="3"></textarea>
+        </div>
+        <div class="campo-fila">
+          <div class="campo">
+            <label>Precio (USD) *</label>
+            <input type="number" [(ngModel)]="nuevoProducto.precio" name="precio"
+                   placeholder="0.00" min="0" step="0.01" />
+          </div>
+          <div class="campo">
+            <label>Stock</label>
+            <input type="number" [(ngModel)]="nuevoProducto.stock" name="stock"
+                   placeholder="0" min="0" />
+          </div>
+        </div>
+        <div class="campo">
+          <label>Categoría</label>
+          <select [(ngModel)]="nuevoProducto.categoria" name="categoria">
+            <option value="">-- Selecciona una categoría --</option>
+            @for (cat of categorias; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label>Imagen del producto</label>
+          @if (!previstaImagen) {
+            <label class="zona-subida" for="inputImagen">
+              <span class="icono-subida">📷</span>
+              <span>Haz clic para seleccionar una imagen</span>
+              <span class="formato-tip">JPG, PNG o WEBP</span>
+              <input id="inputImagen" type="file" accept="image/jpeg,image/png,image/webp"
+                     (change)="onImagenSeleccionada($event)" hidden />
+            </label>
+          }
+          @if (previstaImagen) {
+            <div class="previa-imagen">
+              <img [src]="previstaImagen" alt="Vista previa" />
+              <button type="button" class="btn-quitar-imagen" (click)="quitarImagen()">✕ Quitar imagen</button>
+            </div>
+          }
+        </div>
+        <button type="submit" class="btn-primario" [disabled]="enviando()">
+          {{ enviando() ? '⏳ Guardando...' : '💾 Guardar Producto' }}
+        </button>
+      </form>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- TAB: GESTIONAR PRODUCTOS                            -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  @if (tabActiva === 'productos') {
+    <div class="tab-content">
+      <div class="seccion-header">
+        <h2>Gestionar Productos</h2>
+        <button class="btn-recargar" (click)="cargarProductos()">🔄 Recargar</button>
+      </div>
+
+      @if (errorProductos()) {
+        <div class="alerta alerta-error">{{ errorProductos() }}</div>
+      }
+
+      @if (cargandoProductos()) {
+        <div class="cargando-texto">Cargando productos...</div>
+      } @else {
+        @if (productoEditando) {
+          <div class="edit-panel">
+            <h3>✏️ Editando: {{ productoEditando.nombre }}</h3>
+            <div class="campo-fila">
+              <div class="campo">
+                <label>Nombre</label>
+                <input type="text" [(ngModel)]="editForm.nombre" name="editNombre" />
+              </div>
+              <div class="campo">
+                <label>Categoría</label>
+                <select [(ngModel)]="editForm.categoria" name="editCategoria">
+                  <option value="">-- Sin categoría --</option>
+                  @for (cat of categorias; track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Descripción</label>
+              <textarea [(ngModel)]="editForm.descripcion" name="editDesc" rows="2"></textarea>
+            </div>
+            <div class="campo-fila">
+              <div class="campo">
+                <label>Precio</label>
+                <input type="number" [(ngModel)]="editForm.precio" name="editPrecio" min="0" step="0.01" />
+              </div>
+              <div class="campo">
+                <label>Stock</label>
+                <input type="number" [(ngModel)]="editForm.stock" name="editStock" min="0" />
+              </div>
+            </div>
+            <div class="campo">
+              <label>Nueva imagen (opcional)</label>
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onImagenEditar($event)" />
+            </div>
+            <div class="edit-acciones">
+              <button class="btn-primario" (click)="guardarEdicion()" [disabled]="guardandoEdicion()">
+                {{ guardandoEdicion() ? 'Guardando...' : '💾 Guardar' }}
+              </button>
+              <button class="btn-secundario" (click)="cancelarEdicion()">Cancelar</button>
+            </div>
+          </div>
+        }
+
+        <div class="tabla-wrapper">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Imagen</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Vendedor</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of productos; track p.id) {
+                <tr [class.fila-editando]="productoEditando?.id === p.id">
+                  <td>
+                    @if (p.imagen) {
+                      <img [src]="getImagenUrl(p.imagen)" class="tabla-img" [alt]="p.nombre" />
+                    } @else {
+                      <span class="sin-img">📦</span>
+                    }
+                  </td>
+                  <td class="td-nombre">{{ p.nombre }}</td>
+                  <td><span class="badge-cat">{{ p.categoria || '—' }}</span></td>
+                  <td class="td-precio">${{ p.precio }}</td>
+                  <td>{{ p.stock }}</td>
+                  <td class="td-vendedor">{{ p.vendedor_nombre || '—' }}</td>
+                  <td class="td-acciones">
+                    <button class="btn-editar-tabla" (click)="iniciarEdicion(p)">✏️</button>
+                    <button class="btn-eliminar-tabla" (click)="eliminarProducto(p.id!)">🗑️</button>
+                  </td>
+                </tr>
+              }
+              @if (!productos.length) {
+                <tr><td colspan="7" class="sin-datos">No hay productos registrados</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- TAB: USUARIOS                                       -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  @if (tabActiva === 'usuarios') {
+    <div class="tab-content">
+      <div class="seccion-header">
+        <h2>Gestionar Usuarios</h2>
+        <button class="btn-recargar" (click)="cargarUsuarios()">🔄 Recargar</button>
+      </div>
+
+      @if (errorUsuarios()) {
+        <div class="alerta alerta-error">{{ errorUsuarios() }}</div>
+      }
+
+      @if (cargandoUsuarios()) {
+        <div class="cargando-texto">Cargando usuarios...</div>
+      } @else {
+        <div class="tabla-wrapper">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Ciudad</th>
+                <th>Productos</th>
+                <th>Registrado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of usuarios; track u.id) {
+                <tr>
+                  <td class="td-nombre">{{ u.nombre }}</td>
+                  <td class="td-email">{{ u.email }}</td>
+                  <td>
+                    <span class="badge-rol" [class.badge-admin]="u.rol === 'admin'">{{ u.rol }}</span>
+                  </td>
+                  <td>{{ u.ciudad || '—' }}</td>
+                  <td class="text-center">{{ u.total_productos }}</td>
+                  <td class="td-fecha">{{ u.creado_at | date:'dd/MM/yyyy' }}</td>
+                  <td class="td-acciones">
+                    @if (u.rol !== 'admin') {
+                      <button class="btn-eliminar-tabla" (click)="eliminarUsuario(u.id, u.nombre)" title="Eliminar usuario">🗑️</button>
+                    } @else {
+                      <span class="texto-protegido">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (!usuarios.length) {
+                <tr><td colspan="7" class="sin-datos">No hay usuarios registrados</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+</div>

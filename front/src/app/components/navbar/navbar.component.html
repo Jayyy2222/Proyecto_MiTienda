@@ -1,0 +1,47 @@
+<nav class="navbar">
+  <div class="navbar-marca">
+    🛒 <span>MiTienda</span>
+  </div>
+
+  <ul class="navbar-links">
+    <li>
+      <a routerLink="/productos" routerLinkActive="activo">🏪 Productos</a>
+    </li>
+
+    @if (authService.isLoggedIn()) {
+      <li>
+        <a routerLink="/admin" routerLinkActive="activo">
+          @if (authService.isAdmin()) { 🛠️ Panel Admin } @else { ➕ Agregar }
+        </a>
+      </li>
+    }
+
+    <li>
+      <a routerLink="/carrito" routerLinkActive="activo" class="link-carrito">
+        🛒 Carrito
+        @if (carritoService.totalItems() > 0) {
+          <span class="badge">{{ carritoService.totalItems() }}</span>
+        }
+      </a>
+    </li>
+
+    @if (authService.isLoggedIn()) {
+      <li class="nav-usuario">
+        <a routerLink="/perfil" routerLinkActive="activo" class="link-perfil">
+          <span class="avatar-mini">{{ inicialUsuario }}</span>
+          <span class="nombre-usuario">{{ authService.usuarioActual()?.nombre }}</span>
+        </a>
+      </li>
+      <li>
+        <button class="btn-logout" (click)="logout()">🚪 Salir</button>
+      </li>
+    } @else {
+      <li>
+        <a routerLink="/registro" routerLinkActive="activo">📝 Registrarse</a>
+      </li>
+      <li>
+        <a routerLink="/login" routerLinkActive="activo">🔐 Login</a>
+      </li>
+    }
+  </ul>
+</nav>

@@ -1,0 +1,53 @@
+<div class="chatbot-wrapper">
+  <!-- Ventana de chat -->
+  <div class="chatbot-panel" [class.visible]="abierto">
+    <div class="chatbot-header">
+      <span class="chatbot-titulo">
+        <span class="chatbot-dot"></span>
+        Asistente IA
+      </span>
+      <button class="chatbot-cerrar" (click)="toggleChat()" title="Cerrar">✕</button>
+    </div>
+
+    <div class="chatbot-mensajes" #mensajesContainer>
+      @for (msg of historial; track $index) {
+        <div class="msg" [class.msg-usuario]="msg.role === 'user'" [class.msg-asistente]="msg.role === 'assistant'">
+          <span class="msg-burbuja">{{ msg.content }}</span>
+        </div>
+      }
+      @if (cargando) {
+        <div class="msg msg-asistente">
+          <span class="msg-burbuja typing">
+            <span></span><span></span><span></span>
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (error) {
+      <div class="chatbot-error">{{ error }}</div>
+    }
+
+    <div class="chatbot-input">
+      <textarea
+        [(ngModel)]="mensaje"
+        (keydown)="onEnter($event)"
+        placeholder="Escribe tu mensaje..."
+        rows="1"
+        [disabled]="cargando"
+      ></textarea>
+      <button (click)="enviar()" [disabled]="cargando || !mensaje.trim()">
+        ➤
+      </button>
+    </div>
+  </div>
+
+  <!-- Burbuja flotante -->
+  <button class="chatbot-burbuja" (click)="toggleChat()" [class.activo]="abierto" title="Abrir chat">
+    @if (abierto) {
+      ✕
+    } @else {
+      💬
+    }
+  </button>
+</div>
